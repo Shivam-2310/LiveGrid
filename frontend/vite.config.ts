@@ -4,6 +4,14 @@ import path from 'node:path';
 
 export default defineConfig({
   plugins: [react()],
+  // sockjs-client is CommonJS and references `global` (a Node.js built-in).
+  // Vite's optimizer rewrites it to `globalThis` so it works in the browser.
+  define: {
+    global: 'globalThis',
+  },
+  optimizeDeps: {
+    include: ['sockjs-client'],
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'src'),
