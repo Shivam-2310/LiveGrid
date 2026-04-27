@@ -1,0 +1,88 @@
+spring:
+  application:
+    name: pixelboard
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/pixelboard}
+    username: ${SPRING_DATASOURCE_USERNAME:pixelboard}
+    password: ${SPRING_DATASOURCE_PASSWORD:pixelboard}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 10000
+      idle-timeout: 300000
+      max-lifetime: 1800000
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 100
+        order_inserts: true
+        order_updates: true
+        format_sql: false
+    open-in-view: false
+
+server:
+  port: 8080
+  compression:
+    enabled: true
+    mime-types: application/json,text/plain
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+logging:
+  level:
+    root: INFO
+    com.inboxkit.pixelboard: INFO
+    org.hibernate.SQL: WARN
+
+pixelboard:
+  grid:
+    width: ${PIXELBOARD_GRID_WIDTH:50}
+    height: ${PIXELBOARD_GRID_HEIGHT:50}
+  claim:
+    cooldown-ms: ${PIXELBOARD_CLAIM_COOLDOWN_MS:500}
+  cors:
+    allowed-origins: ${PIXELBOARD_CORS_ORIGINS:http://localhost:5173,http://localhost:4173}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+---
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    url: jdbc:h2:mem:pixelboard;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    database-platform: org.hibernate.dialect.H2Dialect
+
+pixelboard:
+  grid:
+    width: 10
+    height: 10
+  claim:
+    cooldown-ms: 0

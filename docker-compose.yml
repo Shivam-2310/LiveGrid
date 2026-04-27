@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pixelboard-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pixelboard
+      POSTGRES_USER: pixelboard
+      POSTGRES_PASSWORD: pixelboard
+    ports:
+      - "5432:5432"
+    volumes:
+      - pixelboard_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pixelboard -d pixelboard"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - pixelboard
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pixelboard-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/pixelboard
+      SPRING_DATASOURCE_USERNAME: pixelboard
+      SPRING_DATASOURCE_PASSWORD: pixelboard
+      PIXELBOARD_GRID_WIDTH: 50
+      PIXELBOARD_GRID_HEIGHT: 50
+      PIXELBOARD_CLAIM_COOLDOWN_MS: 500
+      PIXELBOARD_CORS_ORIGINS: "http://localhost:5173,http://localhost:4173"
+    ports:
+      - "8080:8080"
+    networks:
+      - pixelboard
+
+volumes:
+  pixelboard_pg_data:
+
+networks:
+  pixelboard:
+    driver: bridge
